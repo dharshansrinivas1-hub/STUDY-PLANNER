@@ -12,6 +12,7 @@ from datetime import datetime,date
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
 
+
 @app.after_request
 def add_header(response):
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
