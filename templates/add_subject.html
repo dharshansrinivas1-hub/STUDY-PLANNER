@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Course - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <div class="container" style="max-width: 550px;">
+                    <h2>➕ Add Semester Course</h2>
+                    
+                    {% if error %}
+                        <div style="background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; text-align: center;">
+                            {{ error }}
+                        </div>
+                    {% endif %}
+
+                    <form method="POST" onsubmit="prepareSubjectSubmit()">
+                        <label>Category / Semester</label>
+                        <select id="semester-select" onchange="handleSemesterChange(this.value)">
+                            <option value="sem1">Semester 1 (MCA)</option>
+                            <option value="sem2">Semester 2 (MCA)</option>
+                            <option value="sem3">Semester 3 (MCA)</option>
+                            <option value="sem4">Semester 4 (MCA)</option>
+                            <option value="custom">Other Course / Custom Entry</option>
+                        </select>
+
+                        <div id="predefined-subject-wrapper">
+                            <label>Predefined Course</label>
+                            <select id="subject-select">
+                                <!-- Populated dynamically by JavaScript -->
+                            </select>
+                        </div>
+
+                        <div id="custom-subject-wrapper" style="display: none;">
+                            <label>Custom Course Name</label>
+                            <input type="text" id="custom-subject-input" placeholder="e.g. MBA Management, BCA, MTech">
+                        </div>
+
+                        <!-- Real field sent to Flask backend -->
+                        <input type="hidden" id="final-subject-name" name="subject_name">
+
+                        <label>Goal Duration (in days)</label>
+                        <input type="number" min="1" name="goal_days" placeholder="e.g. 30" required>
+
+                        <button type="submit" style="width: 100%;">Create Course</button>
+                    </form>
+                    <a href="/subjects" style="display: block; text-align: center; margin-top: 15px;">← Cancel and Back</a>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        const semesterSubjects = {
+            sem1: [
+                "Mathematical Foundations",
+                "Data Structures",
+                "DBMS",
+                "Operating Systems",
+                "Python Programming"
+            ],
+            sem2: [
+                "Computer Networks",
+                "AI & ML",
+                "Web Technologies",
+                "Java Programming",
+                "Software Engineering"
+            ],
+            sem3: [
+                "Deep Learning",
+                "Machine Learning using Python",
+                "Generative AI",
+                "Big Data Analytics",
+                "Cloud Computing"
+            ],
+            sem4: [
+                "Project Work",
+                "Internship"
+            ]
+        };
+
+        function handleSemesterChange(value) {
+            const predWrapper = document.getElementById('predefined-subject-wrapper');
+            const custWrapper = document.getElementById('custom-subject-wrapper');
+            const subSelect = document.getElementById('subject-select');
+
+            if (value === 'custom') {
+                predWrapper.style.display = 'none';
+                custWrapper.style.display = 'block';
+            } else {
+                predWrapper.style.display = 'block';
+                custWrapper.style.display = 'none';
+
+                // Populate subjects
+                subSelect.innerHTML = '';
+                const subjects = semesterSubjects[value] || [];
+                subjects.forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    subSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function prepareSubjectSubmit() {
+            const semValue = document.getElementById('semester-select').value;
+            const finalInput = document.getElementById('final-subject-name');
+            
+            if (semValue === 'custom') {
+                finalInput.value = document.getElementById('custom-subject-input').value;
+            } else {
+                finalInput.value = document.getElementById('subject-select').value;
+            }
+        }
+
+        // Initialize values on DOM load
+        document.addEventListener('DOMContentLoaded', () => {
+            handleSemesterChange('sem1');
+        });
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        // Unsaved changes warning
+        (function() {
+            let isDirty = false;
+            let isSubmitting = false;
+
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('input', () => {
+                    isDirty = true;
+                });
+                form.addEventListener('submit', () => {
+                    isSubmitting = true;
+                });
+            }
+
+            window.addEventListener('beforeunload', (e) => {
+                if (isDirty && !isSubmitting) {
+                    const message = "You have unsaved changes. Are you sure you want to leave?";
+                    e.returnValue = message;
+                    return message;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

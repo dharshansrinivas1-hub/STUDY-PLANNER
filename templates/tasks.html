@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .filter-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+        }
+        .filter-form {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 0;
+        }
+        .filter-form .form-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        .filter-form label {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .filter-form input, .filter-form select {
+            margin: 5px 0 0 0;
+            padding: 10px;
+        }
+        .tasks-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .tasks-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .task-priority-high {
+            border-left: 6px solid #ef4444;
+        }
+        .task-priority-medium {
+            border-left: 6px solid #f59e0b;
+        }
+        .task-priority-low {
+            border-left: 6px solid #10b981;
+        }
+        .badge {
+            font-size: 0.8em;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h2 style="margin: 0;">📋 Study Tasks</h2>
+                    <a href="{{ url_for('add_task') }}" class="button">➕ Add Task</a>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="filter-bar">
+                    <form method="GET" action="/tasks" class="filter-form">
+                        <div class="form-group" style="flex: 2;">
+                            <label>Search Title</label>
+                            <input type="text" name="search" value="{{ search }}" placeholder="Search tasks...">
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select name="priority">
+                                <option value="">All Priorities</option>
+                                <option value="High" {% if priority == 'High' %}selected{% endif %}>🔴 High</option>
+                                <option value="Medium" {% if priority == 'Medium' %}selected{% endif %}>🟠 Medium</option>
+                                <option value="Low" {% if priority == 'Low' %}selected{% endif %}>🟢 Low</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select name="status">
+                                <option value="">All Statuses</option>
+                                <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                                <option value="Completed" {% if status == 'Completed' %}selected{% endif %}>✅ Completed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sort By</label>
+                            <select name="sort_by">
+                                <option value="task_date" {% if sort_by == 'task_date' %}selected{% endif %}>📅 Due Date</option>
+                                <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>🔥 Priority</option>
+                                <option value="task_title" {% if sort_by == 'task_title' %}selected{% endif %}>🔤 Title</option>
+                            </select>
+                        </div>
+                        <button type="submit" style="padding: 10px 20px;">Apply</button>
+                    </form>
+                </div>
+
+                {% if tasks %}
+                    <div class="tasks-grid">
+                        {% for task in tasks %}
+                            <div class="subject-card {% if task.priority == 'High' %}task-priority-high{% elif task.priority == 'Medium' %}task-priority-medium{% else %}task-priority-low{% endif %}">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <h4 style="margin: 0; font-size: 1.15em;">{{ task.task_title }}</h4>
+                                    <span class="badge" style="background: rgba(0,0,0,0.05); color: var(--text-secondary);">
+                                        {{ task.priority }} Priority
+                                    </span>
+                                </div>
+                                <p style="font-size: 0.9em; color: var(--text-secondary); margin-bottom: 12px;">
+                                    📅 Due Date: <strong>{{ task.task_date }}</strong>
+                                </p>
+
+                                {% if task.status == 'Completed' %}
+                                    <p style="color: #22c55e; font-weight: bold; font-size: 0.95em; margin-bottom: 15px;">✅ Completed</p>
+                                {% else %}
+                                    {% if task.days_left > 0 %}
+                                        <p style="color: #3b82f6; font-weight: bold; font-size: 0.95em; margin-bottom: 15px;">⏳ {{ task.days_left }} day(s) left</p>
+                                    {% elif task.days_left == 0 %}
+                                        <p style="color: #f59e0b; font-weight: bold; font-size: 0.95em; margin-bottom: 15px;">🔥 Due Today</p>
+                                    {% else %}
+                                        <p style="color: #ef4444; font-weight: bold; font-size: 0.95em; margin-bottom: 15px;">⚠️ Overdue by {{ -task.days_left }} day(s)</p>
+                                    {% endif %}
+                                {% endif %}
+
+                                <div style="display: flex; gap: 8px;">
+                                    {% if task.status != 'Completed' %}
+                                        <a href="/complete_task/{{ task.task_id }}" class="button" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important;">Complete</a>
+                                    {% endif %}
+                                    <a href="/edit_task/{{ task.task_id }}" class="button" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important; color: white !important;">Edit</a>
+                                    <a href="/delete_task/{{ task.task_id }}" onclick="return confirm('Delete this task?')" class="button delete">Delete</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="subject-card" style="text-align: center; padding: 40px;">
+                        <p style="color: var(--text-secondary); font-size: 1.1em; margin-bottom: 20px;">No matching tasks found.</p>
+                        <a href="{{ url_for('add_task') }}" class="button">Create New Task</a>
+                    </div>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+    </script>
+</body>
+</html>

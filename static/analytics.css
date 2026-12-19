@@ -1,0 +1,178 @@
+/* Analytics Page Specific Styles */
+body {
+    background: var(--bg-gradient);
+    background-size: 400% 400%;
+    animation: gradientShift 15s ease infinite;
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    color: var(--text-primary);
+    transition: background 0.5s ease, color 0.3s ease;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 30px;
+    background: var(--card-bg);
+    border-radius: 20px;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.5s ease;
+}
+
+h1 {
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+    font-weight: 600;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 30px;
+    margin-top: 30px;
+}
+
+.chart-container {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.5s ease;
+}
+
+.chart-container:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow);
+}
+
+.chart-container h2 {
+    color: var(--text-primary);
+    font-size: 1.5em;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+/* Navigation Styles */
+nav {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 40px;
+}
+
+.nav-btn {
+    padding: 12px 24px;
+    border-radius: 30px;
+    background: var(--btn-primary);
+    color: var(--btn-text) !important;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.nav-btn:hover {
+    transform: translateY(-2px);
+    background: var(--btn-hover);
+    box-shadow: var(--shadow);
+}
+
+.nav-btn.active {
+    background: var(--btn-hover);
+}
+
+.nav-btn.back {
+    background: var(--btn-primary);
+}
+
+.nav-btn.back:hover {
+    background: var(--btn-hover);
+}
+
+/* Chart Specific Styles */
+.subjects-chart {
+    grid-column: span 1;
+}
+
+.weekly-chart {
+    grid-column: span 1;
+}
+
+.mood-chart {
+    grid-column: 1 / -1;
+    margin-top: 20px;
+}
+
+/* Responsive Design */
+@media (max-width: 960px) {
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .container {
+        margin: 20px;
+        padding: 20px;
+    }
+
+    nav {
+        flex-wrap: wrap;
+    }
+
+    .nav-btn {
+        padding: 10px 20px;
+        font-size: 0.9em;
+    }
+}
+
+/* Loading State */
+.chart-container.loading {
+    position: relative;
+    min-height: 300px;
+}
+
+.chart-container.loading::after {
+    content: "Loading...";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--text-secondary);
+    font-size: 1.2em;
+}
+
+/* Chart Legend Styles */
+.chart-legend {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9em;
+    color: var(--text-primary);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+/* Make charts responsive */
+canvas {
+    max-width: 100%;
+    height: auto;
+}

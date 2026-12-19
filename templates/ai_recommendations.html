@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recommendations - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .rec-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 900px) {
+            .rec-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .advice-card {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            border-radius: 14px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+        }
+        .suggestion-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+        .rec-accent-border {
+            border-left: 5px solid var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <h2>🤖 Intelligent Study Recommendations</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 30px;">AI-driven insights generated dynamically based on your academic planner logs, study streak consistency, and checklist priorities.</p>
+
+                <div class="rec-container">
+                    <div>
+                        <!-- Main Suggestions -->
+                        <h3>💡 Focus Directives</h3>
+                        {% if suggestions %}
+                            {% for sug in suggestions %}
+                                <div class="suggestion-item rec-accent-border">
+                                    <span style="font-size: 1.5em;">⚡</span>
+                                    <div>
+                                        <p style="margin: 0; font-size: 1.05em; font-weight: 500;">{{ sug | safe }}</p>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="suggestion-item">
+                                <span style="font-size: 1.5em;">🎉</span>
+                                <p style="margin: 0;">You have no urgent focus items. Keep up the consistent work!</p>
+                            </div>
+                        {% endif %}
+
+                        <!-- Weekly Advice Card -->
+                        <div class="advice-card" style="margin-top: 25px;">
+                            <h3 style="color: white; margin-bottom: 12px;">📊 Study Habits Advice</h3>
+                            <p style="margin: 0; opacity: 0.9; line-height: 1.6; font-size: 0.98em;">
+                                Space your learning intervals using the <strong>Pomodoro Timer</strong>. Studying in 25-minute bursts followed by a 5-minute active recovery break has been shown to increase focus retention by 35% and dramatically prevent study fatigue. Keep consistent!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <!-- Weak Areas -->
+                        <div class="subject-card" style="border-left-color: #ef4444; margin-bottom: 25px;">
+                            <h3 style="font-size: 1.15em; margin-bottom: 15px;">⚠️ Critical Subjects</h3>
+                            {% if weak_subjects %}
+                                <ul style="list-style: none; padding: 0;">
+                                    {% for s in weak_subjects[:3] %}
+                                        <li style="margin-bottom: 12px; font-size: 0.95em;">
+                                            <strong>{{ s.subject_name }}</strong>
+                                            <div style="font-size: 0.85em; color: var(--text-secondary);">
+                                                Only {{ s.completed_percent }}% completed
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p style="color: var(--text-secondary); font-size: 0.9em; margin: 0;">None! All courses are at 100% completion.</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Priority Tasks -->
+                        <div class="subject-card" style="border-left-color: #f59e0b;">
+                            <h3 style="font-size: 1.15em; margin-bottom: 15px;">📅 Overdue/Due Checklist</h3>
+                            {% if priority_tasks %}
+                                <ul style="list-style: none; padding: 0;">
+                                    {% for t in priority_tasks[:3] %}
+                                        <li style="margin-bottom: 12px; font-size: 0.95em;">
+                                            <strong>{{ t.task_title }}</strong>
+                                            <div style="font-size: 0.85em; color: #ef4444;">
+                                                Due: {{ t.task_date }}
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p style="color: var(--text-secondary); font-size: 0.9em; margin: 0;">You are completely caught up on task deadlines.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+    </script>
+</body>
+</html>

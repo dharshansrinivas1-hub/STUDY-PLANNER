@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Courses - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .courses-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        @media (max-width: 768px) {
+            .courses-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .status-badge {
+            font-size: 0.8em;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .status-completed {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+        .status-progress {
+            background: rgba(37, 99, 235, 0.15);
+            color: #2563eb;
+        }
+        .actions-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h2 style="margin: 0;">📚 Academic Courses</h2>
+                    <a href="{{ url_for('add_subject') }}" class="button">➕ Add Subject</a>
+                </div>
+
+                {% if subjects %}
+                    <div class="courses-grid">
+                        {% for s in subjects %}
+                            <div class="subject-card">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <h3 style="margin: 0; font-size: 1.2em;">{{ s.subject_name }}</h3>
+                                    <span class="status-badge {% if s.status == 'Completed' %}status-completed{% else %}status-progress{% endif %}">
+                                        {{ s.status }}
+                                    </span>
+                                </div>
+                                
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ s.completed_percent }}%;">
+                                        {{ s.completed_percent }}%
+                                    </div>
+                                </div>
+                                
+                                <p style="font-size: 0.9em; color: var(--text-secondary); margin-bottom: 5px;">
+                                    🎯 Goal Duration: <strong>{{ s.goal_days }}</strong> days
+                                </p>
+                                <p style="font-size: 0.9em; color: var(--text-secondary); margin-bottom: 15px;">
+                                    📅 Study Days Logged: <strong>{{ s.study_days }}</strong> days
+                                </p>
+
+                                <div class="actions-bar">
+                                    <a href="/mark_study/{{ s.subject_id }}" class="button" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important;">✅ Log Progress</a>
+                                    <a href="/reset_progress/{{ s.subject_id }}" class="button reset">Reset</a>
+                                    <a href="/delete_subject/{{ s.subject_id }}" class="button delete">Delete</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="subject-card" style="text-align: center; padding: 40px;">
+                        <p style="color: var(--text-secondary); font-size: 1.1em; margin-bottom: 20px;">No subjects added to your planner yet.</p>
+                        <a href="{{ url_for('add_subject') }}" class="button">Create Your First Subject</a>
+                    </div>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+    </script>
+</body>
+</html>

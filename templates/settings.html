@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .settings-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 768px) {
+            .settings-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .settings-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .alert-success {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                {% if message %}
+                    <div class="alert {% if success %}alert-success{% else %}alert-danger{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endif %}
+
+                <div class="settings-container">
+                    <!-- Profile Information -->
+                    <div class="settings-card">
+                        <h3>👤 Profile Information</h3>
+                        <form method="POST">
+                            <input type="hidden" name="action" value="profile">
+                            <label>Username</label>
+                            <input type="text" name="username" value="{{ user_info.username }}" required>
+                            
+                            <label>Email Address</label>
+                            <input type="email" name="email" value="{{ user_info.email }}" required>
+                            
+                            <button type="submit" style="width: 100%;">Save Changes</button>
+                        </form>
+                    </div>
+
+                    <!-- Security & Password -->
+                    <div class="settings-card">
+                        <h3>🔒 Change Password</h3>
+                        <form method="POST">
+                            <input type="hidden" name="action" value="password">
+                            
+                            <label>Current Password</label>
+                            <input type="password" name="current_password" required placeholder="••••••••">
+                            
+                            <label>New Password</label>
+                            <input type="password" name="new_password" required placeholder="••••••••">
+                            
+                            <label>Confirm New Password</label>
+                            <input type="password" name="confirm_password" required placeholder="••••••••">
+                            
+                            <button type="submit" style="width: 100%;">Update Password</button>
+                        </form>
+                    </div>
+
+                    <!-- Preferences Settings -->
+                    <div class="settings-card">
+                        <h3>🎨 Theme & Styling Options</h3>
+                        <div style="margin-top: 20px;">
+                            <label style="display: block; margin-bottom: 12px; font-weight: 500;">Interface Mode</label>
+                            <div style="display: flex; gap: 15px; margin-bottom: 25px;">
+                                <button onclick="setMode('light')" class="button" style="flex: 1; background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%) !important; color: #0f172a !important;">☀️ Light Mode</button>
+                                <button onclick="setMode('dark')" class="button" style="flex: 1; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important; color: #ffffff !important;">🌙 Dark Mode</button>
+                            </div>
+
+                            <label style="display: block; margin-bottom: 12px; font-weight: 500;">Select Accent Tone</label>
+                            <select id="accent-selector" onchange="changeAccent(this.value)">
+                                <option value="cobalt">Cobalt Blue (Default)</option>
+                                <option value="teal">Muted Teal</option>
+                                <option value="orange">Warm Orange</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- System Information -->
+                    <div class="settings-card">
+                        <h3>💻 Project Information</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 12px; margin-top: 15px; font-size: 0.95em;">
+                            <strong>Application:</strong> MCA Study Planner & Tracker<br>
+                            <strong>Status:</strong> Production Ready<br>
+                            <strong>Database Connection:</strong> MySQL Connection (dictionary cursor)<br>
+                            <strong>Environment:</strong> Python Flask & Jinja Templates
+                        </p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function setMode(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            updateThemeToggleIcon(theme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        function changeAccent(tone) {
+            // Store selected accent in localstorage
+            localStorage.setItem('accent-tone', tone);
+            // Visual feedback indicator
+            alert("Accent style preference saved!");
+        }
+
+        // Unsaved changes warning
+        (function() {
+            let isDirty = false;
+            let isSubmitting = false;
+
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('input', () => {
+                    isDirty = true;
+                });
+                form.addEventListener('submit', () => {
+                    isSubmitting = true;
+                });
+            });
+
+            window.addEventListener('beforeunload', (e) => {
+                if (isDirty && !isSubmitting) {
+                    const message = "You have unsaved changes. Are you sure you want to leave?";
+                    e.returnValue = message;
+                    return message;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .split-layout {
+            display: flex;
+            width: 100vw;
+            min-height: 100vh;
+        }
+
+        /* Left branding section */
+        .left-branding {
+            flex: 1.2;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(20, 184, 166, 0.08) 100%);
+            border-right: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px 80px;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* Right login form wrapper */
+        .right-login {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background: var(--bg-gradient);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .branding-header {
+            font-size: 1.25em;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .branding-title {
+            font-size: 2.8em;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .branding-desc {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 500px;
+        }
+
+        /* Features highlight listing */
+        .features-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 40px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1em;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .feature-icon {
+            font-size: 1.2em;
+        }
+
+        /* Floating statistics card */
+        .floating-stats {
+            position: relative;
+            height: 100px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .stat-card-float {
+            position: absolute;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 18px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: floatAnim 6s ease-in-out infinite;
+        }
+
+        .stat-card-float:nth-child(1) {
+            left: 0;
+            top: 0;
+            animation-delay: 0s;
+            border-left: 4px solid var(--accent);
+        }
+
+        .stat-card-float:nth-child(2) {
+            right: 40px;
+            top: 10px;
+            animation-delay: 3s;
+            border-left: 4px solid var(--secondary);
+        }
+
+        @keyframes floatAnim {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Entrance animation for the login container */
+        .login-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--card-border);
+            padding: 45px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-sizing: border-box;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .password-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1em;
+            color: var(--text-secondary);
+        }
+
+        .login-card h2 {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .login-card p {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        /* Mobile responsiveness media queries */
+        @media (max-width: 1024px) {
+            .left-branding {
+                display: none;
+            }
+            .right-login {
+                flex: 1;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="split-layout">
+        <!-- Left Pane (Branding/Landing Info) -->
+        <div class="left-branding">
+            <div class="branding-header">
+                <span style="font-size: 1.4em;">📚</span>
+                <span>Study Planner</span>
+            </div>
+            
+            <h1 class="branding-title">Supercharge your study routine.</h1>
+            <p class="branding-desc">
+                Organize courses, set deadlines, track daily focus streaks, log mood history, and unlock milestones. Built for ambitious computer science students.
+            </p>
+
+            <ul class="features-list">
+                <li class="feature-item">
+                    <span class="feature-icon">⚡</span>
+                    <span>MCA Predefined Semester Course Selection</span>
+                </li>
+                <li class="feature-item">
+                    <span class="feature-icon">🍅</span>
+                    <span>Built-in Pomodoro Session Focus Timer</span>
+                </li>
+                <li class="feature-item">
+                    <span class="feature-icon">📊</span>
+                    <span>Dynamic Chart.js Analytics & Streak Tracking</span>
+                </li>
+            </ul>
+
+            <!-- Floating Statistics Cards -->
+            <div class="floating-stats">
+                <div class="stat-card-float">
+                    <span style="font-size: 1.5em;">🔥</span>
+                    <div>
+                        <div style="font-weight: 700; font-size: 1.1em; color: var(--text-primary);" id="streak-count">10k+</div>
+                        <div style="font-size: 0.75em; color: var(--text-secondary);">Streaks Logged</div>
+                    </div>
+                </div>
+                <div class="stat-card-float">
+                    <span style="font-size: 1.5em;">🎯</span>
+                    <div>
+                        <div style="font-weight: 700; font-size: 1.1em; color: var(--text-primary);">98.4%</div>
+                        <div style="font-size: 0.75em; color: var(--text-secondary);">Goal Completion</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Pane (Glassmorphic Login Form) -->
+        <div class="right-login">
+            <div class="login-card">
+                <h2>Welcome Back</h2>
+                <p>Sign in to your study workspace</p>
+                
+                <form method="POST">
+                    <input type="email" name="email" placeholder="Workspace email" required style="margin-bottom: 20px;">
+                    
+                    <div class="password-container">
+                        <input type="password" name="password" id="password" placeholder="Password" required style="margin: 0; padding-right: 45px;">
+                        <button type="button" class="password-toggle" onclick="togglePassword()" aria-label="Toggle Password">👁️</button>
+                    </div>
+                    
+                    <button type="submit" style="width: 100%;">Sign In</button>
+                </form>
+                
+                <a href="/register" style="display: block; margin-top: 15px; font-weight: 500; font-size: 0.9em;">Create new workspace account →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = document.querySelector('.password-toggle');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.textContent = '👁️';
+            }
+        }
+
+        // Prevent navigating back to protected pages
+        (function() {
+            window.history.pushState(null, null, window.location.href);
+            window.onpopstate = function() {
+                window.history.pushState(null, null, window.location.href);
+            };
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Analytics - {{ subject.subject_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .subject-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .subject-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+            backdrop-filter: blur(12px);
+        }
+        .progress-bar-large {
+            background: rgba(0,0,0,0.05);
+            border-radius: 20px;
+            height: 28px;
+            overflow: hidden;
+            position: relative;
+            margin: 20px 0;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .progress-fill-large {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #10b981);
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95em;
+            transition: width 1s ease-in-out;
+        }
+        .countdown-widget {
+            background: linear-gradient(135deg, var(--accent) 0%, #ec4899 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .task-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1000px;">
+        <a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+        
+        <h1 style="font-size: 2.2em; color: var(--text-primary); margin-bottom: 5px;">📊 {{ subject.subject_name }} Analytics</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 25px;">Detailed insights, completion logs, and related tasks</p>
+        
+        <div class="subject-grid">
+            <!-- Left Side: Stats and Info -->
+            <div>
+                <div class="card">
+                    <h3>📈 Overall Performance</h3>
+                    <div class="progress-bar-large">
+                        <div class="progress-fill-large" style="width: {{ subject.completed_percent }}%;">
+                            {{ subject.completed_percent }}% Complete
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 15px; font-size: 0.95em;">
+                        <span>🎯 Goal Days: <b>{{ subject.goal_days }}</b></span>
+                        <span>✅ Days Logged: <b>{{ study_days }}</b></span>
+                    </div>
+                </div>
+
+                {% if subject.exam_date %}
+                <div class="countdown-widget" id="exam-countdown">
+                    📅 Exam Date: {{ subject.exam_date }}
+                    <div id="countdown-timer" style="font-size: 1.5em; margin-top: 8px; font-family: monospace;">Calculating...</div>
+                </div>
+                {% endif %}
+
+                <div class="card" style="margin-top: 25px;">
+                    <h3>📋 Tasks Linked to Subject</h3>
+                    {% if tasks %}
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            {% for t in tasks %}
+                            <div class="task-item">
+                                <div>
+                                    <div style="font-weight: 600;">{{ t.task_title }}</div>
+                                    <div style="font-size: 0.8em; color: var(--text-secondary);">📅 {{ t.task_date }}</div>
+                                </div>
+                                <span style="font-size: 0.8em; padding: 4px 10px; border-radius: 12px; font-weight: bold;
+                                    {% if t.status == 'Completed' %}
+                                        background: rgba(16, 185, 129, 0.1); color: #10b981;
+                                    {% else %}
+                                        background: rgba(245, 158, 11, 0.1); color: #f59e0b;
+                                    {% endif %}">
+                                    {{ t.status }}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="color: var(--text-secondary); font-size: 0.9em;">No tasks specifically linked to this subject yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Right Side: Chart Logs -->
+            <div>
+                <div class="card" style="height: 100%;">
+                    <h3>📅 Study Logs History</h3>
+                    <div style="height: 250px; position: relative;">
+                        <canvas id="subjectTrendChart"></canvas>
+                    </div>
+                    <h4 style="margin-top: 25px; margin-bottom: 10px;">Logged Study Dates:</h4>
+                    {% if history_dates %}
+                        <ul style="padding-left: 20px; font-size: 0.95em; max-height: 200px; overflow-y: auto; color: var(--text-primary);">
+                            {% for d in history_dates|reverse %}
+                            <li style="margin-bottom: 5px;">✅ Studied on <b>{{ d }}</b></li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p style="color: var(--text-secondary); font-size: 0.9em;">No study dates logged for this subject yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        // Countdown Timer Logic
+        {% if subject.exam_date %}
+        const examDateStr = "{{ subject.exam_date }}";
+        const examDate = new Date(examDateStr + "T00:00:00");
+        
+        function updateCountdown() {
+            const now = new Date();
+            const timeDiff = examDate - now;
+            
+            const timerEl = document.getElementById('countdown-timer');
+            if (timeDiff <= 0) {
+                timerEl.textContent = "Exam Time! Good Luck! 🎉";
+                return;
+            }
+            
+            const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+            
+            timerEl.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s left`;
+        }
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+        {% endif %}
+
+        // Subject Analytics Chart
+        document.addEventListener('DOMContentLoaded', () => {
+            const historyDates = {{ history_dates|tojson }};
+            const ctx = document.getElementById('subjectTrendChart').getContext('2d');
+            
+            const labels = [];
+            const dataPoints = [];
+            
+            const sortedDates = [...historyDates].sort();
+            sortedDates.forEach((dateStr, idx) => {
+                labels.push(new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                dataPoints.push(idx + 1);
+            });
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Study Sessions (Cumulative)',
+                        data: dataPoints,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#10b981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

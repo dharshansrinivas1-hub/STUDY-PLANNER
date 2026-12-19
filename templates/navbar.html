@@ -1,0 +1,54 @@
+<header class="top-navbar">
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <button class="menu-toggle" onclick="toggleSidebarMenu()" aria-label="Toggle Menu">☰</button>
+        <button class="menu-toggle" onclick="toggleDesktopSidebar()" id="desktop-toggle-btn" aria-label="Collapse Menu" style="display: block;">◧</button>
+        <h2 style="margin: 0; font-size: 1.25em; font-weight: 700; color: var(--text-primary);" id="page-title">Study Dashboard</h2>
+    </div>
+    
+    <div class="navbar-user">
+        <!-- Search field (visual for SaaS aesthetic) -->
+        <div style="position: relative; max-width: 200px; display: none;" class="search-box">
+            <input type="text" placeholder="Search..." style="margin: 0; padding: 6px 12px; font-size: 14px; width: 100%;">
+        </div>
+        <div class="user-badge" id="navbar-user-initials">
+            U
+        </div>
+    </div>
+</header>
+
+<script>
+    // Set page title based on current document title or url path
+    document.addEventListener('DOMContentLoaded', () => {
+        const path = window.location.pathname;
+        const pageTitleEl = document.getElementById('page-title');
+        
+        let title = "Study Planner";
+        if (path === '/dashboard') title = "Workspace Dashboard";
+        else if (path === '/subjects') title = "Academic Courses";
+        else if (path === '/add_subject') title = "Add Semester Course";
+        else if (path === '/tasks') title = "Task Management Board";
+        else if (path === '/add_task') title = "Add New Study Task";
+        else if (path === '/edit_task') title = "Edit Study Task";
+        else if (path === '/analytics') title = "Progress & Charts Analytics";
+        else if (path === '/achievements') title = "Academic Milestones";
+        else if (path === '/recommendations') title = "🤖 AI Study Assistant";
+        else if (path === '/reports') title = "Data Export & Reports";
+        else if (path === '/settings') title = "Account Configuration";
+        
+        if (pageTitleEl) {
+            pageTitleEl.textContent = title;
+        }
+
+        // Set username initials
+        const username = "{{ session.get('username', 'U') }}";
+        const initials = username.substring(0, 2).toUpperCase();
+        document.getElementById('navbar-user-initials').textContent = initials;
+    });
+
+    function toggleDesktopSidebar() {
+        const layout = document.getElementById('app-layout');
+        if (layout) {
+            layout.classList.toggle('sidebar-collapsed');
+        }
+    }
+</script>

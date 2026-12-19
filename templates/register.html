@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Register</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .register-card {
+            background: var(--card-bg);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--card-border);
+            padding: 44px 36px 32px 36px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+
+        .register-card h2 {
+            color: var(--accent);
+            margin-bottom: 18px;
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .register-card input[type="text"],
+        .register-card input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0 18px 0;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--input-text);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border 0.2s;
+            box-sizing: border-box;
+        }
+
+        .password-container {
+            position: relative;
+            width: 100%;
+            margin: 12px 0 18px 0;
+        }
+
+        .password-container input[type="password"],
+        .password-container input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            padding-right: 45px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--input-text);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border 0.2s, padding 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 8px;
+            top: 43%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            padding: 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 12px;
+            min-height: 12px;
+            width: 25px;
+            height: 23px;
+        }
+
+        .password-toggle:hover {
+            color: var(--accent);
+            background: rgba(139, 92, 246, 0.1);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .password-toggle:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .register-card input:focus {
+            border: 1.5px solid var(--accent);
+            outline: none;
+        }
+
+        .register-card button[type="submit"] {
+            width: 100%;
+            background: var(--btn-primary);
+            color: var(--btn-text);
+            border: none;
+            padding: 12px 0;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .register-card button[type="submit"]:hover {
+            background: var(--btn-hover);
+            box-shadow: var(--shadow);
+        }
+
+        .register-card .login-link {
+            display: block;
+            margin-top: 18px;
+            color: var(--accent);
+            font-size: 1em;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .register-card .login-link:hover {
+            color: var(--text-primary);
+            text-decoration: underline;
+        }
+
+        .alert-error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #e53935;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="register-card">
+        <h2>Register</h2>
+        {% if message %}
+        <div class="alert-error">
+            {{ message }}
+        </div>
+        {% endif %}
+
+        <form method="POST">
+            <input type="text" name="username" placeholder="Username" required><br>
+            <input type="email" name="email" placeholder="Email" required><br>
+            <div class="password-container">
+                <input type="password" name="password" id="password" placeholder="Password" minlength='8' required>
+                <small style="color:var(--text-secondary);">
+                    Password must be at least 8 characters long
+                </small>
+                <button type="button" class="password-toggle" onclick="togglePassword()">👁️</button>
+            </div>
+            <button type="submit">Register</button>
+        </form>
+        <a href="/login" class="login-link">Already have an account? Login</a>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+    </script>
+
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = document.querySelector('.password-toggle');
+
+            // Add smooth transition effect
+            passwordInput.style.transition = 'all 0.3s ease';
+            toggleButton.style.transition = 'all 0.3s ease';
+
+            if (passwordInput.type === 'password') {
+                // Reveal password with animation
+                toggleButton.style.transform = 'translateY(-50%) scale(1.1)';
+                setTimeout(() => {
+                    passwordInput.type = 'text';
+                    toggleButton.textContent = '🙈';
+                    toggleButton.style.transform = 'translateY(-50%) scale(1)';
+                }, 150);
+            } else {
+                // Hide password with animation
+                toggleButton.style.transform = 'translateY(-50%) scale(1.1)';
+                setTimeout(() => {
+                    passwordInput.type = 'password';
+                    toggleButton.textContent = '👁️';
+                    toggleButton.style.transform = 'translateY(-50%) scale(1)';
+                }, 150);
+            }
+        }
+
+        // Prevent navigating back to protected pages
+        (function() {
+            window.history.pushState(null, null, window.location.href);
+            window.onpopstate = function() {
+                window.history.pushState(null, null, window.location.href);
+            };
+        })();
+    </script>
+</body>
+</html>

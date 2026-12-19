@@ -1,0 +1,125 @@
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <span>📚</span>
+        <span class="logo-text">Study Planner</span>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/dashboard" class="sidebar-link" id="nav-dashboard">
+            <span class="menu-icon">🏠</span>
+            <span class="menu-text">Dashboard</span>
+        </a>
+        <a href="/subjects" class="sidebar-link" id="nav-subjects">
+            <span class="menu-icon">📚</span>
+            <span class="menu-text">Subjects</span>
+        </a>
+        <a href="/add_subject" class="sidebar-link" id="nav-add-subject">
+            <span class="menu-icon">➕</span>
+            <span class="menu-text">Add Subject</span>
+        </a>
+        <a href="/tasks" class="sidebar-link" id="nav-tasks">
+            <span class="menu-icon">📋</span>
+            <span class="menu-text">Tasks</span>
+        </a>
+        <a href="/add_task" class="sidebar-link" id="nav-add-task">
+            <span class="menu-icon">➕</span>
+            <span class="menu-text">Add Task</span>
+        </a>
+        <a href="/dashboard?open=calendar" onclick="handleSidebarNavClick(event, 'calendar')" class="sidebar-link" id="nav-calendar">
+            <span class="menu-icon">📅</span>
+            <span class="menu-text">Study Calendar</span>
+        </a>
+        <a href="/dashboard?open=calendar" onclick="handleSidebarNavClick(event, 'calendar')" class="sidebar-link" id="nav-streak">
+            <span class="menu-icon">🔥</span>
+            <span class="menu-text">Study Streak</span>
+        </a>
+        <a href="/dashboard?open=mood-tracker" onclick="handleSidebarNavClick(event, 'mood-tracker')" class="sidebar-link" id="nav-mood">
+            <span class="menu-icon">😊</span>
+            <span class="menu-text">Mood Tracker</span>
+        </a>
+        <a href="/dashboard?open=mood-analytics" onclick="handleSidebarNavClick(event, 'mood-analytics')" class="sidebar-link" id="nav-mood-analytics">
+            <span class="menu-icon">📊</span>
+            <span class="menu-text">Mood Analytics</span>
+        </a>
+        <a href="/achievements" class="sidebar-link" id="nav-achievements">
+            <span class="menu-icon">🏆</span>
+            <span class="menu-text">Achievements</span>
+        </a>
+        <a href="/analytics" class="sidebar-link" id="nav-analytics">
+            <span class="menu-icon">📈</span>
+            <span class="menu-text">Analytics</span>
+        </a>
+        <a href="/recommendations" class="sidebar-link" id="nav-recommendations">
+            <span class="menu-icon">🤖</span>
+            <span class="menu-text">AI Recommendations</span>
+        </a>
+        <a href="/reports" class="sidebar-link" id="nav-reports">
+            <span class="menu-icon">📄</span>
+            <span class="menu-text">Reports</span>
+        </a>
+        <a href="/settings" class="sidebar-link" id="nav-settings">
+            <span class="menu-icon">⚙️</span>
+            <span class="menu-text">Settings</span>
+        </a>
+        <a href="/logout" class="sidebar-link logout">
+            <span class="menu-icon">🚪</span>
+            <span class="menu-text">Logout</span>
+        </a>
+    </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebarMenu()"></div>
+
+<script>
+    function toggleSidebarMenu() {
+        document.body.classList.toggle('sidebar-active');
+    }
+
+    // Set active link in sidebar
+    document.addEventListener('DOMContentLoaded', () => {
+        const path = window.location.pathname;
+        if (path === '/dashboard') {
+            document.getElementById('nav-dashboard').classList.add('active');
+        } else if (path === '/subjects') {
+            document.getElementById('nav-subjects').classList.add('active');
+        } else if (path === '/add_subject') {
+            document.getElementById('nav-add-subject').classList.add('active');
+        } else if (path === '/tasks') {
+            document.getElementById('nav-tasks').classList.add('active');
+        } else if (path === '/add_task') {
+            document.getElementById('nav-add-task').classList.add('active');
+        } else if (path === '/achievements') {
+            document.getElementById('nav-achievements').classList.add('active');
+        } else if (path === '/analytics') {
+            document.getElementById('nav-analytics').classList.add('active');
+        } else if (path === '/recommendations') {
+            document.getElementById('nav-recommendations').classList.add('active');
+        } else if (path === '/reports') {
+            document.getElementById('nav-reports').classList.add('active');
+        } else if (path === '/settings') {
+            document.getElementById('nav-settings').classList.add('active');
+        }
+    });
+
+    // Handle dashboard modals logic if on dashboard
+    function handleSidebarNavClick(e, action) {
+        if (window.location.pathname === '/dashboard') {
+            // Close mobile menu if active
+            document.body.classList.remove('sidebar-active');
+
+            if (action === 'calendar') {
+                e.preventDefault();
+                const streaksBtn = document.getElementById('streaks-btn');
+                if (streaksBtn) streaksBtn.click();
+            } else if (action === 'mood-tracker') {
+                e.preventDefault();
+                const moodTracker = document.getElementById('mood-tracker');
+                if (moodTracker) moodTracker.scrollIntoView({ behavior: 'smooth' });
+            } else if (action === 'mood-analytics') {
+                e.preventDefault();
+                if (typeof openMoodAnalytics === 'function') {
+                    openMoodAnalytics();
+                }
+            }
+        }
+    }
+</script>

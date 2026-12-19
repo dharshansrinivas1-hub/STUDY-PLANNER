@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Analytics - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='analytics.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <h2>📈 Academic Performance Analytics</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 30px;">Track study allocation per subject and review your weekly activity levels.</p>
+
+                <div class="analytics-grid">
+                    <!-- Subject Distribution -->
+                    <div class="chart-container">
+                        <h2>Subject-wise Time Distribution</h2>
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+
+                    <!-- Weekly Progress -->
+                    <div class="chart-container">
+                        <h2>Weekly Progress Trend</h2>
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        let subjectChartInstance = null;
+        let weeklyChartInstance = null;
+
+        function getChartColors(theme) {
+            const isDark = theme === 'dark';
+            return {
+                textColor: isDark ? '#cbd5e1' : '#475569',
+                gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'
+            };
+        }
+
+        function updateChartsTheme(theme) {
+            const colors = getChartColors(theme);
+            
+            if (subjectChartInstance) {
+                subjectChartInstance.options.plugins.legend.labels.color = colors.textColor;
+                if (subjectChartInstance.options.plugins.title) {
+                    subjectChartInstance.options.plugins.title.color = colors.textColor;
+                }
+                subjectChartInstance.update();
+            }
+            
+            if (weeklyChartInstance) {
+                if (weeklyChartInstance.options.plugins.title) {
+                    weeklyChartInstance.options.plugins.title.color = colors.textColor;
+                }
+                if (weeklyChartInstance.options.plugins.legend && weeklyChartInstance.options.plugins.legend.labels) {
+                    weeklyChartInstance.options.plugins.legend.labels.color = colors.textColor;
+                }
+                weeklyChartInstance.options.scales.x.ticks.color = colors.textColor;
+                weeklyChartInstance.options.scales.x.grid.color = colors.gridColor;
+                weeklyChartInstance.options.scales.y.ticks.color = colors.textColor;
+                weeklyChartInstance.options.scales.y.grid.color = colors.gridColor;
+                weeklyChartInstance.update();
+            }
+        }
+
+        // Theme Toggle Script
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+            updateChartsTheme(newTheme);
+        }
+
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const initialTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            updateThemeToggleIcon(initialTheme);
+
+            fetch('/api/study_analytics')
+                .then(response => response.json())
+                .then(data => {
+                    const colors = getChartColors(initialTheme);
+
+                    // Subject Distribution Chart
+                    const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+                    subjectChartInstance = new Chart(subjectCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: data.subject_distribution.map(item => item.subject_name),
+                            datasets: [{
+                                data: data.subject_distribution.map(item => item.study_days),
+                                backgroundColor: [
+                                    '#ff6b6b', '#4dadf7', '#ffd43b', '#20c997', '#be4bdb',
+                                    '#fd7e14', '#a61e4d', '#1098ad', '#37b24d', '#f783ac'
+                                ],
+                                borderWidth: 1,
+                                borderColor: 'rgba(255,255,255,0.15)'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        color: colors.textColor,
+                                        font: { family: 'Poppins' }
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Study Days per Subject',
+                                    color: colors.textColor,
+                                    font: { family: 'Poppins', size: 14, weight: 'bold' }
+                                }
+                            }
+                        }
+                    });
+
+                    // Weekly Progress Chart
+                    const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+                    weeklyChartInstance = new Chart(weeklyCtx, {
+                        type: 'line',
+                        data: {
+                            labels: data.weekly_progress.map(item => {
+                                const date = new Date(item.date);
+                                return date.toLocaleDateString('en-US', { weekday: 'short' });
+                            }),
+                            datasets: [{
+                                label: 'Subjects Studied',
+                                data: data.weekly_progress.map(item => item.subjects_studied),
+                                borderColor: '#2563EB',
+                                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                                tension: 0.3,
+                                fill: true,
+                                borderWidth: 3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                x: {
+                                    ticks: {
+                                        color: colors.textColor,
+                                        font: { family: 'Poppins' }
+                                    },
+                                    grid: {
+                                        color: colors.gridColor
+                                    }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        stepSize: 1,
+                                        color: colors.textColor,
+                                        font: { family: 'Poppins' }
+                                    },
+                                    grid: {
+                                        color: colors.gridColor
+                                    }
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    labels: {
+                                        color: colors.textColor,
+                                        font: { family: 'Poppins' }
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Subjects Studied per Day',
+                                    color: colors.textColor,
+                                    font: { family: 'Poppins', size: 14, weight: 'bold' }
+                                }
+                            }
+                        }
+                    });
+                });
+        });
+    </script>
+</body>
+</html>

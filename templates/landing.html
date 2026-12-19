@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Study Planner - Welcome</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .landing-container {
+            background: var(--card-bg);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 48px 40px 40px 40px;
+            width: 713px;
+            text-align: center;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+        }
+        .landing-logo {
+            font-size: 2.8em;
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .landing-emoji {
+            font-size: 2.2em;
+            margin-bottom: 8px;
+        }
+        .landing-desc {
+            color: var(--text-secondary);
+            font-size: 1.15em;
+            margin-bottom: 28px;
+            margin-top: 8px;
+        }
+        .cta-btn {
+            display: inline-block;
+            margin: 10px 12px;
+            padding: 12px 32px;
+            border-radius: 8px;
+            background: var(--btn-primary);
+            color: var(--btn-text);
+            font-size: 1.1em;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+        .cta-btn:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        .features {
+            margin-top: 32px;
+            text-align: left;
+        }
+        .features li {
+            margin-bottom: 10px;
+            font-size: 1em;
+            color: var(--text-primary);
+            font-weight: 500;
+            list-style: none;
+            position: relative;
+            padding-left: 28px;
+        }
+        .features li:before {
+            content: '★';
+            position: absolute;
+            left: 0;
+            color: #f39c12;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-container">
+        <div class="landing-emoji">📚✨</div>
+        <div class="landing-logo">Study Planner</div>
+        <div class="landing-desc">
+            Organize your study life, track your progress, and build unstoppable streaks.<br>
+            <span style="color:#27ae60; font-weight:600;">Stay motivated. Stay consistent.</span>
+        </div>
+        <a href="/auth" class="cta-btn">🚀 Get Started</a>
+        <ul class="features">
+            <li>Visualize your daily study streaks on a calendar</li>
+            <li>Track progress for each subject</li>
+            <li>Reset or delete subjects anytime</li>
+            <li>Modern, distraction-free dashboard</li>
+        </ul>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        // Prevent navigating back to protected pages
+        (function() {
+            window.history.pushState(null, null, window.location.href);
+            window.onpopstate = function() {
+                window.history.pushState(null, null, window.location.href);
+            };
+        })();
+    </script>
+</body>
+</html> 

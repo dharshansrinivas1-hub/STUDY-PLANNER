@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Export - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .reports-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .export-modal {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 35px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        .format-option {
+            display: block;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            position: relative;
+        }
+        .format-option:hover {
+            border-color: var(--primary);
+            background: var(--accent-glow);
+        }
+        .format-option input {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <div class="reports-card">
+                    <span style="font-size: 4em; display: block; margin-bottom: 20px;">📊</span>
+                    <h2>Reports & Planner Export</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 30px; line-height: 1.6;">
+                        Download a snapshot of your entire study database. The generated files contain lists of subjects, goal timelines, completed checklists, and mood tracker logs.
+                    </p>
+                    <button class="button" onclick="openExportModal()" style="padding: 14px 28px; font-size: 1.05em;">📥 Export Planner Data</button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Export Modal Overlay -->
+    <div class="modal-overlay" id="export-modal-overlay" onclick="closeExportModalOutside(event)">
+        <div class="export-modal" id="export-modal">
+            <h3 style="margin-top: 0; margin-bottom: 10px;">Select Export Format</h3>
+            <p style="color: var(--text-secondary); font-size: 0.9em; margin-bottom: 25px;">Choose the file format to compile and download your study data.</p>
+            
+            <form id="export-form" onsubmit="handleExportSubmit(event)">
+                <label class="format-option">
+                    <strong>📄 Portable Document Format (PDF)</strong>
+                    <div style="font-size: 0.8em; color: var(--text-secondary);">Printable PDF list layout summary.</div>
+                    <input type="radio" name="format" value="pdf" checked>
+                </label>
+
+                <label class="format-option">
+                    <strong>📊 Excel Spreadsheet (XLSX)</strong>
+                    <div style="font-size: 0.8em; color: var(--text-secondary);">Data worksheets mapping subjects and tasks.</div>
+                    <input type="radio" name="format" value="excel">
+                </label>
+
+                <label class="format-option">
+                    <strong>📝 Comma Separated Values (CSV)</strong>
+                    <div style="font-size: 0.8em; color: var(--text-secondary);">ZIP archive of comma-separated tabular files.</div>
+                    <input type="radio" name="format" value="csv">
+                </label>
+
+                <div style="display: flex; gap: 10px; margin-top: 25px;">
+                    <button type="submit" style="flex: 1;">Download File</button>
+                    <button type="button" onclick="closeExportModal()" style="flex: 1; background: linear-gradient(135deg, #64748b, #475569) !important; color: white !important;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function openExportModal() {
+            document.getElementById('export-modal-overlay').style.display = 'flex';
+        }
+        function closeExportModal() {
+            document.getElementById('export-modal-overlay').style.display = 'none';
+        }
+        function closeExportModalOutside(e) {
+            if (e.target === document.getElementById('export-modal-overlay')) {
+                closeExportModal();
+            }
+        }
+        function handleExportSubmit(e) {
+            e.preventDefault();
+            const format = document.querySelector('input[name="format"]:checked').value;
+            closeExportModal();
+            
+            // Redirect to the appropriate export route
+            if (format === 'csv') {
+                window.location.href = '/export/csv';
+            } else if (format === 'excel') {
+                window.location.href = '/export/excel';
+            } else if (format === 'pdf') {
+                window.location.href = '/export/pdf';
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+    </script>
+</body>
+</html>

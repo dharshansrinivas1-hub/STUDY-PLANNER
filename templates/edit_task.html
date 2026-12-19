@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Task - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <div class="container" style="max-width: 500px;">
+                    <h2>✏️ Edit Study Task</h2>
+
+                    <form method="POST">
+                        <label>Task Title</label>
+                        <input type="text" name="task_title" value="{{ task.task_title }}" required>
+
+                        <label>Due Date</label>
+                        <input type="date" name="task_date" value="{{ task.task_date }}" required>
+                        
+                        <label>Priority</label>
+                        <select name="priority" required>
+                            <option value="High" {% if task.priority == 'High' %}selected{% endif %}>🔴 High Priority</option>
+                            <option value="Medium" {% if task.priority == 'Medium' %}selected{% endif %}>🟠 Medium Priority</option>
+                            <option value="Low" {% if task.priority == 'Low' %}selected{% endif %}>🟢 Low Priority</option>
+                        </select>
+                        
+                        <button type="submit" style="width: 100%;">Update Task</button>
+                    </form>
+                    <a href="/tasks" style="display: block; text-align: center; margin-top: 15px;">← Cancel and Back</a>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <script>
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        updateThemeToggleIcon(currentTheme);
+
+        // Unsaved changes warning
+        (function() {
+            let isDirty = false;
+            let isSubmitting = false;
+
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('input', () => {
+                    isDirty = true;
+                });
+                form.addEventListener('submit', () => {
+                    isSubmitting = true;
+                });
+            }
+
+            window.addEventListener('beforeunload', (e) => {
+                if (isDirty && !isSubmitting) {
+                    const message = "You have unsaved changes. Are you sure you want to leave?";
+                    e.returnValue = message;
+                    return message;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

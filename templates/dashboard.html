@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace Dashboard - Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* Modal styling overrides */
+        #pomodoro-popup, #streaks-popup, #mood-analytics-popup {
+            background: var(--card-bg) !important;
+            box-shadow: var(--shadow) !important;
+            border: 1px solid var(--card-border) !important;
+            color: var(--text-primary) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 20px;
+            padding: 40px;
+            z-index: 1000;
+            text-align: center;
+            transition: opacity 0.3s ease;
+        }
+        #timer-settings {
+            background: var(--input-bg) !important;
+            border: 1px solid var(--card-border) !important;
+        }
+        .mood-btn {
+            font-size: 2em;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid var(--card-border);
+            border-radius: 50%;
+            width: 55px;
+            height: 55px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mood-btn:hover {
+            background: rgba(255, 255, 255, 0.35) !important;
+            transform: scale(1.15) !important;
+        }
+        #streak-display {
+            background: var(--btn-primary);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: var(--shadow);
+        }
+        .subject-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        .subject-actions a, .subject-actions button {
+            font-size: 0.85em;
+            padding: 6px 12px;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout" id="app-layout">
+        {% include 'sidebar.html' %}
+        
+        <div class="main-wrapper">
+            {% include 'navbar.html' %}
+            
+            <main class="content-area">
+                <!-- Hero Welcome Section -->
+                <div class="hero-card" style="background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%); color: white; padding: 40px; border-radius: 18px; margin-bottom: 30px; text-align: center; box-shadow: var(--shadow); position: relative; overflow: hidden;">
+                    <div style="position: absolute; width: 180px; height: 180px; background: rgba(255,255,255,0.08); border-radius: 50%; top: -30px; right: -30px; pointer-events: none;"></div>
+                    <div style="position: absolute; width: 90px; height: 90px; background: rgba(255,255,255,0.04); border-radius: 50%; bottom: -20px; left: -20px; pointer-events: none;"></div>
+                    <h1 style="margin: 0 0 10px 0; font-size: 2.3em; font-weight: 700; color: white;">Welcome Back, {{ username }}! 👋</h1>
+                    <p style="margin: 0; font-size: 1.1em; opacity: 0.9; font-weight: 500;">Track your progress, build your streaks, and smash your academic goals!</p>
+                </div>
+
+                <!-- Calculate Completed Subjects in Jinja -->
+                {% set completed_subjects = namespace(val=0) %}
+                {% for p in progress %}
+                    {% if p.percent == 100 %}
+                        {% set completed_subjects.val = completed_subjects.val + 1 %}
+                    {% endif %}
+                {% endfor %}
+
+                <!-- Statistics Cards Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card" style="border-bottom: 4px solid #2563EB;">
+                        <span style="font-size: 1.8em;">📚</span>
+                        <span class="stat-val">{{ progress|length }}</span>
+                        <span class="stat-label">Total Subjects</span>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid #14B8A6;">
+                        <span style="font-size: 1.8em;">🏆</span>
+                        <span class="stat-val">{{ completed_subjects.val }}</span>
+                        <span class="stat-label">Completed</span>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid #F59E0B;">
+                        <span style="font-size: 1.8em;">🔥</span>
+                        <span class="stat-val" id="streak-stat">{{ current_streak }}</span>
+                        <span class="stat-label">Current Streak</span>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid #22C55E;">
+                        <span style="font-size: 1.8em;">✅</span>
+                        <span class="stat-val">{{ completed_tasks }}</span>
+                        <span class="stat-label">Done Tasks</span>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid #ec4899;">
+                        <span style="font-size: 1.8em;">📋</span>
+                        <span class="stat-val">{{ total_tasks }}</span>
+                        <span class="stat-label">Total Tasks</span>
+                    </div>
+                    <div class="stat-card" style="border-bottom: 4px solid #8b5cf6;">
+                        <span style="font-size: 1.8em;">📊</span>
+                        <span class="stat-val">{{ overall_progress }}%</span>
+                        <span class="stat-label">Overall Progress</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Left: Upcoming Deadlines & Tasks -->
+                    <div>
+                        <h3>📅 Upcoming Tasks</h3>
+                        {% if tasks %}
+                            <div class="list-grid">
+                                {% for task in tasks[:4] %}
+                                    <div class="subject-card" style="border-left-color: {% if task.priority == 'High' %}#ef4444{% elif task.priority == 'Medium' %}#f59e0b{% else %}#10b981{% endif %};">
+                                        <h4 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <span>{{ task.task_title }}</span>
+                                            <span style="font-size: 0.75em; padding: 2px 8px; border-radius: 12px; background: rgba(0,0,0,0.05); color: var(--text-secondary);">
+                                                {{ task.priority }}
+                                            </span>
+                                        </h4>
+                                        <p style="font-size: 0.9em; color: var(--text-secondary); margin-bottom: 5px;">📅 Due: {{ task.task_date }}</p>
+                                        
+                                        {% if task.status == 'Completed' %}
+                                            <p style="color: #10b981; font-weight: bold; font-size: 0.9em; margin-bottom: 12px;">✅ Completed</p>
+                                        {% else %}
+                                            {% if task.days_left > 0 %}
+                                                <p style="color: #3b82f6; font-weight: bold; font-size: 0.9em; margin-bottom: 12px;">⏳ {{ task.days_left }} day(s) left</p>
+                                            {% elif task.days_left == 0 %}
+                                                <p style="color: #f59e0b; font-weight: bold; font-size: 0.9em; margin-bottom: 12px;">🔥 Due Today</p>
+                                            {% else %}
+                                                <p style="color: #ef4444; font-weight: bold; font-size: 0.9em; margin-bottom: 12px;">⚠️ Overdue by {{ -task.days_left }} day(s)</p>
+                                            {% endif %}
+                                        {% endif %}
+
+                                        <div class="subject-actions">
+                                            {% if task.status != 'Completed' %}
+                                                <a href="/complete_task/{{ task.task_id }}" class="button" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important;">Complete</a>
+                                            {% endif %}
+                                            <a href="/edit_task/{{ task.task_id }}" class="button" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important; color: white !important;">Edit</a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div style="text-align: center; margin-top: 15px;">
+                                <a href="/tasks" class="button">View All Tasks</a>
+                            </div>
+                        {% else %}
+                            <p style="color: var(--text-secondary);">No tasks logged. Start creating your planner goals!</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Right: AI Recommendations Widget & Quick Mood tracker -->
+                    <div>
+                        <!-- Quick Mood Tracker -->
+                        <div id="mood-tracker" style="text-align: center; margin-bottom: 25px; padding: 25px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; box-shadow: var(--shadow);">
+                            <h3 style="margin-top: 0; margin-bottom: 15px; font-size: 1.15em;">😊 Quick Mood Logger</h3>
+                            <div id="mood-buttons" style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 15px;">
+                                <button class="mood-btn" data-mood="😊" style="font-size: 1.5em; width: 45px; height: 45px;">😊</button>
+                                <button class="mood-btn" data-mood="😌" style="font-size: 1.5em; width: 45px; height: 45px;">😌</button>
+                                <button class="mood-btn" data-mood="😐" style="font-size: 1.5em; width: 45px; height: 45px;">😐</button>
+                                <button class="mood-btn" data-mood="😴" style="font-size: 1.5em; width: 45px; height: 45px;">😴</button>
+                                <button class="mood-btn" data-mood="🤯" style="font-size: 1.5em; width: 45px; height: 45px;">🤯</button>
+                            </div>
+                            <div id="today-mood-display" style="font-size: 0.95em; font-weight: 500;">
+                                <span id="selected-mood-text" style="color: var(--text-secondary);">Select mood above</span>
+                            </div>
+                        </div>
+
+                        <!-- AI study tips widget -->
+                        <div class="subject-card" style="border-left-color: var(--primary);">
+                            <h3 style="font-size: 1.15em; margin-bottom: 10px;">🤖 AI Recommendation</h3>
+                            <p style="font-size: 0.9em; line-height: 1.5; color: var(--text-secondary); margin-bottom: 15px;" id="ai-quick-tip">
+                                Focus on consistent streaks to unlock top student achievements! Keep study sessions spaced.
+                            </p>
+                            <a href="/recommendations" class="button" style="width: 100%; text-align: center;">View Detailed AI Advice</a>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Floating Theme Toggle Button -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">🌙</button>
+
+    <!-- Hidden buttons to support streaks popup calendar triggers -->
+    <a href="#" id="streaks-btn" style="display: none;">View Calendar</a>
+    <a href="#" id="pomodoro-btn" style="display: none;">Focus Timer</a>
+
+    <!-- Pomodoro Timer Modal -->
+    <div id="pomodoro-popup" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); min-width:400px; box-sizing: border-box;">
+        <h3 id="pomodoro-title" style="margin-top: 0; font-size: 1.8em; font-weight: 700; color: var(--accent);">🍅 Pomodoro Timer</h3>
+        
+        <div id="timer-settings" style="margin-bottom: 25px; padding: 20px; border-radius: 12px; text-align: left;">
+            <h4 style="margin: 0 0 15px 0; font-size: 1.1em; font-weight: 600;">⚙️ Timer Settings</h4>
+            <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 8px; font-size: 0.85em; color: var(--text-secondary); font-weight: 500;">📚 Study (min):</label>
+                    <input type="number" id="study-time" value="25" min="1" max="120" style="width: 100%; padding: 10px; margin: 0; border: 1px solid var(--input-border); border-radius: 8px; background: var(--card-bg); color: var(--text-primary);">
+                </div>
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 8px; font-size: 0.85em; color: var(--text-secondary); font-weight: 500;">☕ Break (min):</label>
+                    <input type="number" id="break-time" value="5" min="1" max="30" style="width: 100%; padding: 10px; margin: 0; border: 1px solid var(--input-border); border-radius: 8px; background: var(--card-bg); color: var(--text-primary);">
+                </div>
+            </div>
+            <button class="button" id="apply-settings" style="width: 100%;">Apply Settings</button>
+        </div>
+
+        <div id="timer-display" style="font-size: 4em; font-weight: 800; margin: 25px 0; font-family: monospace; letter-spacing: 2px; color: var(--accent);">25:00</div>
+        <div id="timer-status" style="margin-bottom: 25px; font-size: 1.2em; font-weight: 500; padding: 8px 20px; display: inline-block; border-radius: 20px; background: var(--input-bg);">📖 Study Session</div>
+
+        <div id="timer-controls" style="margin-bottom: 20px; display: flex; justify-content: center; gap: 10px;">
+            <button class="button" id="start-timer" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important;">▶️ Start</button>
+            <button class="button" id="pause-timer" style="background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: white !important; display:none;">⏸️ Pause</button>
+            <button class="button" id="reset-timer" style="background: linear-gradient(135deg, #ef4444, #dc2626) !important; color: white !important;">🔄 Reset</button>
+        </div>
+
+        <div id="session-completion" style="display:none; margin-top: 25px; padding: 20px; border-radius: 12px; border: 1.5px dashed #10b981;">
+            <p style="margin-bottom: 15px; font-size: 1.1em; color: #10b981; font-weight: 600;">🎯 Did you complete this session?</p>
+            <button class="button" id="complete-session" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; padding: 8px 20px;">Yes, Complete</button>
+            <button class="button" id="skip-session" style="background: linear-gradient(135deg, #ef4444, #dc2626) !important; color: white !important; padding: 8px 20px;">Skip</button>
+        </div>
+
+        <button class="button" onclick="closePomodoro()" style="margin-top: 25px; background: linear-gradient(135deg, #64748b, #475569) !important; color: white !important; width: 100%;">✖️ Close</button>
+    </div>
+
+    <!-- Calendar Modal -->
+    <div id="streaks-popup" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); min-width:380px;">
+        <h3>Study Progress Calendar</h3>
+        <p style="font-size:13px; color: var(--text-secondary); margin-bottom: 20px;">
+            🟢 Studied &bull; 🟡 Today &bull; ⚪ Not Studied
+        </p>
+        <div style="margin-bottom:15px; display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <button class="button" id="prev-month" style="padding: 4px 12px; font-size: 14px;">&#8592;</button>
+            <span id="calendar-month" style="font-weight:600; font-size:1.1em; min-width: 140px;"></span>
+            <button class="button" id="next-month" style="padding: 4px 12px; font-size: 14px;">&#8594;</button>
+        </div>
+        <div id="calendar-container" style="margin-bottom: 20px;"></div>
+        <button class="button" onclick="UIManager.closePanel('streaks-popup')" style="width: 100%;">Close</button>
+    </div>
+
+    <!-- Mood Analytics Modal -->
+    <div id="mood-analytics-popup" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); min-width:480px; max-width:600px; max-height: 80vh; overflow-y: auto;">
+        <h3>📊 Mood Analytics</h3>
+        <div id="mood-stats" style="margin-bottom: 25px; padding: 20px; border-radius: 12px; text-align: left;">
+            <h4 style="margin: 0 0 12px 0; font-size: 1.05em; font-weight: 600;">📈 Last 30 Days Summary</h4>
+            <div id="mood-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px;"></div>
+        </div>
+        <div id="mood-chart-container" style="margin-bottom: 25px; text-align: left;">
+            <h4 style="margin: 0 0 12px 0; font-size: 1.05em; font-weight: 600;">📅 Daily Mood Timeline (Last 7 Days)</h4>
+            <div id="mood-chart" style="height: 120px; border-radius: 10px; padding: 10px; border: 1px solid var(--card-border);"></div>
+        </div>
+        <div id="mood-history" style="margin-bottom: 25px; text-align: left;">
+            <h4 style="margin: 0 0 12px 0; font-size: 1.05em; font-weight: 600;">📝 Recent Mood Entries</h4>
+            <div id="mood-history" style="max-height: 150px; overflow-y: auto; border-radius: 10px; padding: 12px; border: 1px solid var(--card-border);"></div>
+        </div>
+        <button class="button" onclick="closeMoodAnalytics()" style="width: 100%;">✖️ Close</button>
+    </div>
+
+    <script>
+        // Centralized UI State Manager
+        const UIManager = {
+            activePanel: null,
+            openedScrollY: 0,
+
+            openPanel(panelId) {
+                if (panelId === 'streaks-popup') {
+                    const el = document.getElementById('streaks-popup');
+                    if (el) {
+                        el.style.display = 'block';
+                        el.style.opacity = '0';
+                        el.style.transition = 'opacity 0.3s ease';
+                        setTimeout(() => el.style.opacity = '1', 10);
+                    }
+                    return;
+                }
+
+                // Close other panels
+                this.closeAllExcept(panelId);
+
+                const el = document.getElementById(panelId);
+                if (el) {
+                    el.style.display = 'block';
+                    el.style.opacity = '0';
+                    el.style.transition = 'opacity 0.3s ease';
+                    setTimeout(() => el.style.opacity = '1', 10);
+                    this.activePanel = panelId;
+                    this.openedScrollY = window.scrollY;
+                }
+            },
+
+            closePanel(panelId) {
+                const el = document.getElementById(panelId);
+                if (el) {
+                    el.style.opacity = '0';
+                    setTimeout(() => {
+                        el.style.display = 'none';
+                    }, 300);
+                }
+                if (this.activePanel === panelId) {
+                    this.activePanel = null;
+                }
+            },
+
+            closeAllExcept(excludeId) {
+                const panels = ['pomodoro-popup', 'mood-analytics-popup'];
+                panels.forEach(id => {
+                    if (id !== excludeId) {
+                        const el = document.getElementById(id);
+                        if (el && el.style.display !== 'none') {
+                            this.closePanel(id);
+                            if (id === 'pomodoro-popup') {
+                                if (typeof pauseTimer === 'function') pauseTimer();
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+        // Scroll Collapse Listener
+        window.addEventListener('scroll', () => {
+            if (UIManager.activePanel) {
+                const diff = Math.abs(window.scrollY - UIManager.openedScrollY);
+                if (diff > 150) {
+                    UIManager.closePanel(UIManager.activePanel);
+                }
+            }
+        });
+
+        let streaksData = null;
+        let calYear, calMonth;
+        let backendToday = null;
+
+        // Pomodoro Timer Variables
+        let pomodoroTimer = null;
+        let timeLeft = 25 * 60;
+        let isStudySession = true;
+        let isRunning = false;
+        let currentSubjectId = null;
+        let customStudyTime = 25;
+        let customBreakTime = 5;
+
+        // Mood Tracker Variables
+        let currentMood = null;
+        let moodData = null;
+
+        // Theme Switch Logic
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeToggleIcon(newTheme);
+        }
+
+        function updateThemeToggleIcon(theme) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        }
+
+        // Load and display current streak
+        async function loadStreakData() {
+            try {
+                const response = await fetch('/streaks');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                if (data.error) {
+                    console.error("Error loading streak data:", data.error);
+                    return;
+                }
+
+                const streakElement = document.getElementById('streak-stat');
+                const val = (data.streak != null) ? data.streak : '0';
+                if (streakElement) {
+                    streakElement.textContent = val;
+                }
+
+                streaksData = data;
+                if (data.today) {
+                    backendToday = new Date(data.today);
+                }
+            } catch (error) {
+                console.error("Error fetching streak data:", error);
+            }
+        }
+
+        // Mood Tracker Functions
+        function loadMoodData() {
+            fetch('/get_moods').then(r => r.json()).then(data => {
+                if (data.error) {
+                    console.error('Error loading mood data:', data.error);
+                    return;
+                }
+                moodData = data;
+                displayTodayMood(data.today_mood);
+            }).catch(error => {
+                console.error('Error loading mood data:', error);
+            });
+        }
+
+        function selectMood(mood) {
+            currentMood = mood;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                if (btn.dataset.mood === mood) {
+                    btn.style.background = 'rgba(255,255,255,0.4)';
+                    btn.style.transform = 'scale(1.15)';
+                } else {
+                    btn.style.background = 'rgba(255,255,255,0.15)';
+                    btn.style.transform = 'scale(1)';
+                }
+            });
+            document.getElementById('selected-mood-text').textContent = `Today's mood: ${mood}`;
+            saveMood(mood);
+        }
+
+        function saveMood(mood) {
+            const today = backendToday ? backendToday.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+            fetch('/mark_mood', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    mood: mood,
+                    date: today
+                })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    loadMoodData();
+                } else {
+                    console.error('Error saving mood:', data.error);
+                }
+            }).catch(error => {
+                console.error('Error saving mood:', error);
+            });
+        }
+
+        function displayTodayMood(mood) {
+            if (mood) {
+                document.getElementById('selected-mood-text').textContent = `Today's mood: ${mood}`;
+                document.querySelectorAll('.mood-btn').forEach(btn => {
+                    if (btn.dataset.mood === mood) {
+                        btn.style.background = 'rgba(255,255,255,0.4)';
+                        btn.style.transform = 'scale(1.15)';
+                    } else {
+                        btn.style.background = 'rgba(255,255,255,0.15)';
+                        btn.style.transform = 'scale(1)';
+                    }
+                });
+            } else {
+                document.getElementById('selected-mood-text').textContent = 'Select your mood above';
+            }
+        }
+
+        function openMoodAnalytics() {
+            UIManager.openPanel('mood-analytics-popup');
+            loadMoodAnalytics();
+        }
+
+        function closeMoodAnalytics() {
+            UIManager.closePanel('mood-analytics-popup');
+        }
+
+        function loadMoodAnalytics() {
+            fetch('/mood_analytics').then(r => r.json()).then(data => {
+                if (data.error) {
+                    console.error('Error loading mood analytics:', data.error);
+                    return;
+                }
+                displayMoodAnalytics(data);
+            }).catch(error => {
+                console.error('Error loading mood analytics:', error);
+            });
+        }
+
+        function displayMoodAnalytics(data) {
+            const summaryContainer = document.getElementById('mood-summary');
+            summaryContainer.innerHTML = '';
+
+            data.mood_stats.forEach(stat => {
+                const statDiv = document.createElement('div');
+                statDiv.style.cssText = 'text-align: center; padding: 10px; background: var(--input-bg); border-radius: 8px; border: 1px solid var(--card-border); transition: all 0.3s ease;';
+                statDiv.innerHTML = `
+                    <div style="font-size: 1.5em; margin-bottom: 3px;">${stat.mood}</div>
+                    <div style="font-size: 1.2em; font-weight: bold; color: var(--accent);">${stat.count}</div>
+                    <div style="font-size: 0.8em; color: var(--text-secondary);">times</div>
+                `;
+                summaryContainer.appendChild(statDiv);
+            });
+
+            const historyContainer = document.getElementById('mood-history');
+            historyContainer.innerHTML = '';
+
+            if (data.daily_moods.length === 0) {
+                historyContainer.innerHTML = '<p style="text-align: center; color: var(--text-secondary); font-size: 0.9em;">No mood data available yet</p>';
+                return;
+            }
+
+            data.daily_moods.slice(-8).reverse().forEach(moodEntry => {
+                const date = new Date(moodEntry.mood_date);
+                const formattedDate = date.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric'
+                });
+
+                const moodDiv = document.createElement('div');
+                moodDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--card-border); transition: all 0.2s ease;';
+                moodDiv.innerHTML = `
+                    <span style="font-size: 1.3em;">${moodEntry.mood}</span>
+                    <span style="color: var(--text-secondary); font-size: 0.8em;">${formattedDate}</span>
+                `;
+                historyContainer.appendChild(moodDiv);
+            });
+
+            createMoodChart(data.daily_moods);
+        }
+
+        function createMoodChart(dailyMoods) {
+            const chartContainer = document.getElementById('mood-chart');
+            if (dailyMoods.length === 0) {
+                chartContainer.innerHTML = '<p style="text-align: center; color: var(--text-secondary); margin-top: 40px; font-size: 0.9em;">No mood data available for chart</p>';
+                return;
+            }
+
+            let chartHTML = '<div style="display: flex; align-items: end; justify-content: space-around; height: 100%; padding: 5px 0;">';
+            const backendDate = backendToday || new Date();
+
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(backendDate);
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().slice(0, 10);
+                const moodEntry = dailyMoods.find(m => m.mood_date === dateStr);
+                last7Days.push({ date: dateStr, mood: moodEntry ? moodEntry.mood : null });
+            }
+
+            last7Days.forEach(day => {
+                const date = new Date(day.date);
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const isToday = date.toISOString().slice(0, 10) === backendDate.toISOString().slice(0, 10);
+
+                if (day.mood) {
+                    chartHTML += `
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5em; margin-bottom: 4px; ${isToday ? 'transform: scale(1.25); filter: drop-shadow(0 0 5px var(--accent));' : ''}">${day.mood}</div>
+                            <div style="font-size: 0.7em; color: ${isToday ? 'var(--accent)' : 'var(--text-secondary)'}; font-weight: ${isToday ? 'bold' : 'normal'}">${dayName}</div>
+                        </div>
+                    `;
+                } else {
+                    chartHTML += `
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5em; margin-bottom: 4px; opacity: 0.25;">⚪</div>
+                            <div style="font-size: 0.7em; color: ${isToday ? 'var(--accent)' : 'var(--text-secondary)'}; font-weight: ${isToday ? 'bold' : 'normal'}">${dayName}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            chartHTML += '</div>';
+            chartContainer.innerHTML = chartHTML;
+        }
+
+        // Pomodoro Timer Functions
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer-display').textContent = formatTime(timeLeft);
+        }
+
+        function applyTimerSettings() {
+            const studyInput = document.getElementById('study-time');
+            const breakInput = document.getElementById('break-time');
+
+            customStudyTime = Math.max(1, Math.min(120, parseInt(studyInput.value) || 25));
+            customBreakTime = Math.max(1, Math.min(30, parseInt(breakInput.value) || 5));
+
+            studyInput.value = customStudyTime;
+            breakInput.value = customBreakTime;
+
+            resetTimer();
+
+            const applyBtn = document.getElementById('apply-settings');
+            const originalText = applyBtn.textContent;
+            applyBtn.textContent = 'Settings Applied!';
+            applyBtn.style.background = '#10b981';
+
+            setTimeout(() => {
+                applyBtn.textContent = originalText;
+                applyBtn.style.background = 'var(--btn-primary)';
+            }, 2000);
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+
+            isRunning = true;
+            document.getElementById('start-timer').style.display = 'none';
+            document.getElementById('pause-timer').style.display = 'inline-block';
+
+            pomodoroTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(pomodoroTimer);
+                    isRunning = false;
+                    timerComplete();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+
+            clearInterval(pomodoroTimer);
+            isRunning = false;
+            document.getElementById('start-timer').style.display = 'inline-block';
+            document.getElementById('pause-timer').style.display = 'none';
+        }
+
+        function resetTimer() {
+            clearInterval(pomodoroTimer);
+            isRunning = false;
+            timeLeft = isStudySession ? customStudyTime * 60 : customBreakTime * 60;
+            updateTimerDisplay();
+            document.getElementById('start-timer').style.display = 'inline-block';
+            document.getElementById('pause-timer').style.display = 'none';
+            document.getElementById('session-completion').style.display = 'none';
+        }
+
+        function timerComplete() {
+            document.getElementById('start-timer').style.display = 'inline-block';
+            document.getElementById('pause-timer').style.display = 'none';
+
+            if (isStudySession) {
+                document.getElementById('session-completion').style.display = 'block';
+                document.getElementById('timer-status').textContent = '🎉 Session Complete!';
+                if (Notification.permission === 'granted') {
+                    new Notification('Pomodoro Timer', {
+                        body: 'Study session completed! Did you finish your work?',
+                        icon: '🍅'
+                    });
+                }
+            } else {
+                document.getElementById('timer-status').textContent = '☕ Break Complete!';
+                setTimeout(() => {
+                    switchToStudySession();
+                }, 3000);
+            }
+        }
+
+        function switchToStudySession() {
+            isStudySession = true;
+            timeLeft = customStudyTime * 60;
+            document.getElementById('pomodoro-title').textContent = '🍅 Pomodoro Timer';
+            document.getElementById('timer-status').textContent = '📖 Study Session';
+            document.getElementById('session-completion').style.display = 'none';
+            updateTimerDisplay();
+        }
+
+        function switchToBreakSession() {
+            isStudySession = false;
+            timeLeft = customBreakTime * 60;
+            document.getElementById('pomodoro-title').textContent = '☕ Break Time';
+            document.getElementById('timer-status').textContent = '☕ Break Session';
+            document.getElementById('session-completion').style.display = 'none';
+            updateTimerDisplay();
+        }
+
+        function completeSession() {
+            if (currentSubjectId) {
+                fetch(`/mark_study/${currentSubjectId}`)
+                    .then(() => {
+                        window.location.reload();
+                    })
+                    .catch(error => {
+                        console.error('Error marking study:', error);
+                    });
+            }
+            switchToBreakSession();
+        }
+
+        function skipSession() {
+            switchToBreakSession();
+        }
+
+        function openPomodoro(subjectId = null) {
+            currentSubjectId = subjectId;
+            UIManager.openPanel('pomodoro-popup');
+            document.getElementById('study-time').value = customStudyTime;
+            document.getElementById('break-time').value = customBreakTime;
+            resetTimer();
+        }
+
+        function closePomodoro() {
+            UIManager.closePanel('pomodoro-popup');
+            pauseTimer();
+        }
+
+        function renderCalendar(allDates, year, month) {
+            const firstDay = new Date(Date.UTC(year, month, 1, 12, 0, 0));
+            const lastDay = new Date(Date.UTC(year, month + 1, 0, 12, 0, 0));
+            const daysInMonth = lastDay.getDate();
+            const startDay = firstDay.getDay();
+            const completed = new Set(allDates);
+            let html = '<table><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr><tr>';
+
+            for (let i = 0; i < startDay; i++) html += '<td></td>';
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateObj = new Date(Date.UTC(year, month, d, 12, 0, 0));
+                const dateStr = dateObj.toISOString().slice(0, 10);
+                const isDone = completed.has(dateStr);
+                const isToday = backendToday && dateStr === backendToday.toISOString().slice(0, 10);
+
+                let tdClass = '';
+                if (isDone) tdClass += ' completed';
+                if (isToday) tdClass += ' today';
+
+                html += `<td class='${tdClass.trim()}'>${d}</td>`;
+
+                if ((d + startDay) % 7 === 0 && d !== daysInMonth) html += '</tr><tr>';
+            }
+            html += '</tr></table>';
+            document.getElementById('calendar-container').innerHTML = html;
+            const monthName = new Date(year, month, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+            document.getElementById('calendar-month').textContent = monthName;
+        }
+
+        function showCalendarFor(year, month) {
+            if (!streaksData || !Array.isArray(streaksData.all_dates)) {
+                document.getElementById('calendar-month').textContent = "Invalid Date";
+                document.getElementById('calendar-container').innerHTML = "<p style='color:red;'>Could not load streak data.</p>";
+                return;
+            }
+            renderCalendar(streaksData.all_dates, year, month);
+            calYear = year; calMonth = month;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadStreakData();
+            loadMoodData();
+
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            updateThemeToggleIcon(currentTheme);
+
+            if ('Notification' in window) {
+                Notification.requestPermission();
+            }
+
+            document.getElementById('streaks-btn').onclick = function (e) {
+                e.preventDefault();
+                fetch('/streaks').then(r => r.json()).then(data => {
+                    if (data.error) {
+                        document.getElementById('calendar-month').textContent = "Invalid Date";
+                        document.getElementById('calendar-container').innerHTML = "<p style='color:red;'>Could not load streak data.</p>";
+                        return;
+                    }
+                    streaksData = data;
+                    backendToday = new Date(data.today);
+                    
+                    const today = backendToday;
+                    if (isNaN(today.getTime())) {
+                        document.getElementById('calendar-month').textContent = "Invalid Date";
+                        document.getElementById('calendar-container').innerHTML = "<p style='color:red;'>Invalid date from server.</p>";
+                        return;
+                    }
+                    showCalendarFor(today.getFullYear(), today.getMonth());
+                    UIManager.openPanel('streaks-popup');
+                }).catch(error => {
+                    console.error('Error fetching streaks:', error);
+                });
+            };
+
+            document.getElementById('prev-month').onclick = function () {
+                let y = calYear, m = calMonth - 1;
+                if (m < 0) { m = 11; y--; }
+                showCalendarFor(y, m);
+            };
+
+            document.getElementById('next-month').onclick = function () {
+                let y = calYear, m = calMonth + 1;
+                if (m > 11) { m = 0; y++; }
+                showCalendarFor(y, m);
+            };
+
+            // Timer Event Listeners
+            document.getElementById('start-timer').onclick = startTimer;
+            document.getElementById('pause-timer').onclick = pauseTimer;
+            document.getElementById('reset-timer').onclick = resetTimer;
+            document.getElementById('complete-session').onclick = completeSession;
+            document.getElementById('skip-session').onclick = skipSession;
+            document.getElementById('apply-settings').onclick = applyTimerSettings;
+
+            // Mood Tracker Event Listeners
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.onclick = function () {
+                    selectMood(this.dataset.mood);
+                };
+            });
+
+            // Parse open parameter in URL on load
+            const urlParams = new URLSearchParams(window.location.search);
+            const openParam = urlParams.get('open');
+            if (openParam === 'calendar') {
+                document.getElementById('streaks-btn').click();
+            } else if (openParam === 'mood-tracker') {
+                const el = document.getElementById('mood-tracker');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+            } else if (openParam === 'mood-analytics') {
+                openMoodAnalytics();
+            }
+        });
+    </script>
+</body>
+</html>
